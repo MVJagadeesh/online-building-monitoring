@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Building Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-building"></i>
+            <span>Building Monitor</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="/"><i class="fas fa-home"></i> Home</a></li>
+            <li><a href="/map"><i class="fas fa-map-marked-alt"></i> Map View</a></li>
+            <li><a href="/upload"><i class="fas fa-upload"></i> Upload</a></li>
+            <li><a href="/dashboard" class="active"><i class="fas fa-chart-bar"></i> Dashboard</a></li>
+            <li><a href="/reports"><i class="fas fa-flag"></i> Reports</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        <div class="dashboard-page">
+            <div class="dashboard-header">
+                <h1><i class="fas fa-chart-bar"></i> Analytics Dashboard</h1>
+                <p>Overview of building monitoring statistics and trends</p>
+            </div>
+
+            <div class="stats-overview">
+                <div class="stat-card large">
+                    <div class="stat-icon total">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="total-buildings">-</span>
+                        <span class="stat-label">Total Buildings Monitored</span>
+                    </div>
+                </div>
+                <div class="stat-card large">
+                    <div class="stat-icon authorized">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="authorized-buildings">-</span>
+                        <span class="stat-label">Authorized Buildings</span>
+                    </div>
+                </div>
+                <div class="stat-card large">
+                    <div class="stat-icon unauthorized">
+                        <i class="fas fa-times-circle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="unauthorized-buildings">-</span>
+                        <span class="stat-label">Unauthorized Buildings</span>
+                    </div>
+                </div>
+                <div class="stat-card large">
+                    <div class="stat-icon pending">
+                        <i class="fas fa-flag"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="pending-reports">-</span>
+                        <span class="stat-label">Pending Reports</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-section">
+                <div class="chart-container">
+                    <h3><i class="fas fa-pie-chart"></i> Building Status Distribution</h3>
+                    <canvas id="statusChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3><i class="fas fa-chart-line"></i> Monthly Detections</h3>
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+
+            <div class="data-tables">
+                <div class="table-container">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Recent Unauthorized Buildings</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Building Name</th>
+                                <th>Location</th>
+                                <th>Confidence</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="unauthorized-table">
+                            <!-- Data loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-bottom">
+            <p>&copy; 2024 Building Monitor. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        let statusChart, trendChart;
+
+        async function loadDashboardData() {
+            try {
+                // Load statistics
+                const statsResponse = await fetch('/api/statistics');
+                const stats = await statsResponse.json();
+                
+                document.getElementById('total-buildings').textContent = stats.total_buildings;
+                document.getElementById('authorized-buildings').textContent = stats.authorized;
+                document.getElementById('unauthorized-buildings').textContent = stats.unauthorized;
+                document.getElementById('pending-reports').textContent = stats.pending_reports;
+                
+                // Update charts
+                updateStatusChart(stats.authorized, stats.unauthorized);
+                
+                // Load buildings for table
+                const buildingsResponse = await fetch('/api/buildings');
+                const buildings = await buildingsResponse.json();
+                
+                updateUnauthorizedTable(buildings.filter(b => b.status === 'unauthorized'));
+                
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+            }
+        }
+
+        function updateStatusChart(authorized, unauthorized) {
+            const ctx = document.getElementById('statusChart').getContext('2d');
+            
+            if (statusChart) {
+                statusChart.destroy();
+            }
+            
+            statusChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Authorized', 'Unauthorized'],
+                    datasets: [{
+                        data: [authorized, unauthorized],
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        }
+
+        function initTrendChart() {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            
+            // Sample trend data
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+            const authorizedData = [12, 15, 18, 22, 25, 28];
+            const unauthorizedData = [5, 8, 6, 9, 7, 10];
+            
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [
+                        {
+                            label: 'Authorized',
+                            data: authorizedData,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Unauthorized',
+                            data: unauthorizedData,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateUnauthorizedTable(buildings) {
+            const tbody = document.getElementById('unauthorized-table');
+            
+            if (buildings.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">No unauthorized buildings found</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = buildings.slice(0, 10).map(b => `
+                <tr>
+                    <td><strong>${b.name}</strong></td>
+                    <td>${b.address || 'N/A'}</td>
+                    <td>
+                        <div class="confidence-mini">
+                            <div class="confidence-bar-mini" style="width: ${b.confidence * 100}%"></div>
+                        </div>
+                        <span>${(b.confidence * 100).toFixed(1)}%</span>
+                    </td>
+                    <td><span class="status-badge unauthorized">Unauthorized</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // Initialize
+        loadDashboardData();
+        initTrendChart();
+    </script>
+</body>
+</html>

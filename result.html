@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Result - Building Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-building"></i>
+            <span>Building Monitor</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="/"><i class="fas fa-home"></i> Home</a></li>
+            <li><a href="/map"><i class="fas fa-map-marked-alt"></i> Map View</a></li>
+            <li><a href="/upload"><i class="fas fa-upload"></i> Upload</a></li>
+            <li><a href="/dashboard"><i class="fas fa-chart-bar"></i> Dashboard</a></li>
+            <li><a href="/reports"><i class="fas fa-flag"></i> Reports</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        <div class="result-page">
+            <div class="result-header">
+                <h1><i class="fas fa-clipboard-check"></i> Analysis Result</h1>
+                <p>AI-powered building authorization analysis complete</p>
+            </div>
+
+            <div class="result-container">
+                <div class="result-image-section">
+                    <div class="result-image">
+                        <img src="/{{ image_path }}" alt="Analyzed Building">
+                    </div>
+                    <div class="image-info">
+                        <span><i class="fas fa-calendar"></i> Analyzed: {{ timestamp }}</span>
+                    </div>
+                </div>
+
+                <div class="result-details">
+                    <div class="result-status {% if result == 'Authorized' %}authorized{% else %}unauthorized{% endif %}">
+                        <div class="status-icon">
+                            {% if result == 'Authorized' %}
+                            <i class="fas fa-check-circle"></i>
+                            {% else %}
+                            <i class="fas fa-times-circle"></i>
+                            {% endif %}
+                        </div>
+                        <div class="status-text">
+                            <span class="status-label">Building Status</span>
+                            <span class="status-value">{{ result }}</span>
+                        </div>
+                    </div>
+
+                    <div class="confidence-section">
+                        <h3>Confidence Level</h3>
+                        <div class="confidence-meter">
+                            <div class="confidence-bar-container">
+                                <div class="confidence-bar-fill {% if confidence > 80 %}high{% elif confidence > 60 %}medium{% else %}low{% endif %}" 
+                                     style="width: {{ confidence }}%">
+                                </div>
+                            </div>
+                            <span class="confidence-value">{{ confidence }}%</span>
+                        </div>
+                        <p class="confidence-description">
+                            {% if confidence > 80 %}
+                            <i class="fas fa-check"></i> High confidence prediction
+                            {% elif confidence > 60 %}
+                            <i class="fas fa-info-circle"></i> Moderate confidence - manual review recommended
+                            {% else %}
+                            <i class="fas fa-exclamation-triangle"></i> Low confidence - further analysis needed
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <div class="result-summary">
+                        <h3>Summary</h3>
+                        {% if result == 'Authorized' %}
+                        <div class="summary-card success">
+                            <i class="fas fa-shield-alt"></i>
+                            <div>
+                                <h4>Building Appears Authorized</h4>
+                                <p>Based on the AI analysis, this building appears to have proper authorization and permits. The construction seems to comply with standard regulations.</p>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="summary-card danger">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <div>
+                                <h4>Potential Unauthorized Construction</h4>
+                                <p>The AI has flagged this building as potentially unauthorized. This may indicate construction without proper permits or violations of zoning regulations.</p>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="result-actions">
+                        <a href="/upload" class="btn btn-primary">
+                            <i class="fas fa-upload"></i> Analyze Another Image
+                        </a>
+                        <a href="/map" class="btn btn-secondary">
+                            <i class="fas fa-map-marked-alt"></i> View on Map
+                        </a>
+                        {% if result == 'Unauthorized' %}
+                        <button class="btn btn-danger" onclick="openReportModal()">
+                            <i class="fas fa-flag"></i> Submit Report
+                        </button>
+                        {% endif %}
+                    </div>
+
+                    {% if result == 'Unauthorized' %}
+                    <div class="complaint-section">
+                        <h3><i class="fas fa-gavel"></i> File Official Complaint</h3>
+                        <p class="complaint-description">Report this unauthorized construction to government authorities for official action.</p>
+                        
+                        <div class="complaint-options">
+                            <div class="complaint-card" onclick="openComplaintModal('cpgrams')">
+                                <div class="complaint-icon cpgrams">
+                                    <i class="fas fa-landmark"></i>
+                                </div>
+                                <div class="complaint-info">
+                                    <h4>CPGRAMS</h4>
+                                    <p>Centralized Public Grievance Redress and Monitoring System</p>
+                                    <span class="complaint-type">Central Government Portal</span>
+                                </div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+
+                            <div class="complaint-card" onclick="openComplaintModal('municipal')">
+                                <div class="complaint-icon municipal">
+                                    <i class="fas fa-city"></i>
+                                </div>
+                                <div class="complaint-info">
+                                    <h4>Municipal Corporation</h4>
+                                    <p>Local Municipal Authority / Town Planning Department</p>
+                                    <span class="complaint-type">Local Government Body</span>
+                                </div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+
+                            <div class="complaint-card" onclick="openComplaintModal('email')">
+                                <div class="complaint-icon email">
+                                    <i class="fas fa-envelope"></i>
+                                </div>
+                                <div class="complaint-info">
+                                    <h4>Email Complaint</h4>
+                                    <p>Send detailed complaint via email to authorities</p>
+                                    <span class="complaint-type">Direct Communication</span>
+                                </div>
+                                <i class="fas fa-chevron-right"></i>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="disclaimer">
+                <i class="fas fa-info-circle"></i>
+                <p><strong>Disclaimer:</strong> This analysis is generated by an AI model and should be used as a preliminary assessment only. Final determinations of building authorization should be made by appropriate government authorities after proper inspection and document verification.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Report Modal -->
+    <div class="modal" id="reportModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3><i class="fas fa-flag"></i> Submit Report</h3>
+                <button class="modal-close" onclick="closeReportModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="reportForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Your Name *</label>
+                            <input type="text" name="reporter_name" id="reporterName" required placeholder="Enter your full name">
+                        </div>
+                        <div class="form-group">
+                            <label>Email Address *</label>
+                            <input type="email" name="reporter_email" id="reporterEmail" required placeholder="Enter your email">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" name="reporter_phone" id="reporterPhone" placeholder="Enter your phone number">
+                        </div>
+                        <div class="form-group">
+                            <label>Building Location/Address *</label>
+                            <input type="text" name="building_address" id="buildingAddress" required placeholder="Enter building address">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Report Type *</label>
+                        <select name="report_type" id="reportType" required>
+                            <option value="">Select report type</option>
+                            <option value="unauthorized_construction">Unauthorized Construction</option>
+                            <option value="illegal_expansion">Illegal Expansion</option>
+                            <option value="violation_zoning">Zoning Violation</option>
+                            <option value="safety_hazard">Safety Hazard</option>
+                            <option value="environmental_violation">Environmental Violation</option>
+                            <option value="encroachment">Encroachment on Public Land</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Description *</label>
+                        <textarea name="description" id="reportDescription" required placeholder="Provide detailed description of the issue..."></textarea>
+                    </div>
+                    
+                    <!-- Send Mail To Section -->
+                    <div class="send-mail-section">
+                        <h4><i class="fas fa-envelope"></i> Send Complaint Mail To</h4>
+                        <p class="section-description">Select authorities to send your complaint via email</p>
+                        
+                        <div class="mail-options">
+                            <label class="mail-option">
+                                <input type="checkbox" name="send_to_cpgrams" id="sendToCpgrams" value="cpgrams-darpg@gov.in">
+                                <span class="mail-option-content">
+                                    <span class="mail-icon cpgrams"><i class="fas fa-landmark"></i></span>
+                                    <span class="mail-details">
+                                        <strong>CPGRAMS</strong>
+                                        <small>cpgrams-darpg@gov.in</small>
+                                        <span class="mail-tag">Central Government</span>
+                                    </span>
+                                </span>
+                            </label>
+                            
+                            <label class="mail-option">
+                                <input type="checkbox" name="send_to_mohua" id="sendToMohua" value="mohua-grievance@gov.in">
+                                <span class="mail-option-content">
+                                    <span class="mail-icon mohua"><i class="fas fa-building"></i></span>
+                                    <span class="mail-details">
+                                        <strong>Ministry of Housing & Urban Affairs</strong>
+                                        <small>mohua-grievance@gov.in</small>
+                                        <span class="mail-tag">Central Ministry</span>
+                                    </span>
+                                </span>
+                            </label>
+                            
+                            <label class="mail-option">
+                                <input type="checkbox" name="send_to_municipal" id="sendToMunicipal">
+                                <span class="mail-option-content">
+                                    <span class="mail-icon municipal"><i class="fas fa-city"></i></span>
+                                    <span class="mail-details">
+                                        <strong>Municipal Corporation</strong>
+                                        <small>Select your city below</small>
+                                        <span class="mail-tag">Local Body</span>
+                                    </span>
+                                </span>
+                            </label>
+                            
+                            <label class="mail-option">
+                                <input type="checkbox" name="send_to_custom" id="sendToCustom">
+                                <span class="mail-option-content">
+                                    <span class="mail-icon custom"><i class="fas fa-at"></i></span>
+                                    <span class="mail-details">
+                                        <strong>Custom Email Address</strong>
+                                        <small>Enter any authority email</small>
+                                        <span class="mail-tag">Other</span>
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+                        
+                        <!-- Municipal Selection (shows when Municipal is checked) -->
+                        <div class="conditional-field" id="municipalField" style="display: none;">
+                            <label>Select Municipality *</label>
+                            <select id="municipalEmailSelect">
+                                <option value="">Select your city</option>
+                                <option value="commissioner@mcd.gov.in">Delhi - MCD (commissioner@mcd.gov.in)</option>
+                                <option value="commissioner@mcgm.gov.in">Mumbai - MCGM (commissioner@mcgm.gov.in)</option>
+                                <option value="commissioner@bbmp.gov.in">Bangalore - BBMP (commissioner@bbmp.gov.in)</option>
+                                <option value="commissioner@chennaicorporation.gov.in">Chennai - GCC (commissioner@chennaicorporation.gov.in)</option>
+                                <option value="maborough@kmcgov.in">Kolkata - KMC (maborough@kmcgov.in)</option>
+                                <option value="commissioner@ghmc.gov.in">Hyderabad - GHMC (commissioner@ghmc.gov.in)</option>
+                                <option value="commissioner@punecorporation.org">Pune - PMC (commissioner@punecorporation.org)</option>
+                                <option value="commissioner@amc.gov.in">Ahmedabad - AMC (commissioner@amc.gov.in)</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Custom Email (shows when Custom is checked) -->
+                        <div class="conditional-field" id="customEmailField" style="display: none;">
+                            <label>Enter Email Address *</label>
+                            <input type="email" id="customEmailInput" placeholder="Enter authority email address">
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" name="image_path" value="{{ image_path }}">
+                    <input type="hidden" name="prediction_result" value="{{ result }}">
+                    <input type="hidden" name="confidence" value="{{ confidence }}">
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeReportModal()">Cancel</button>
+                <button class="btn-secondary" onclick="submitReportOnly()">
+                    <i class="fas fa-save"></i> Save Report Only
+                </button>
+                <button class="btn-submit" onclick="submitReportAndSendMail()">
+                    <i class="fas fa-paper-plane"></i> Submit & Send Mail
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Complaint Modal -->
+    <div class="modal" id="complaintModal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 id="complaintModalTitle"><i class="fas fa-gavel"></i> File Complaint</h3>
+                <button class="modal-close" onclick="closeComplaintModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- CPGRAMS Content -->
+                <div id="cpgramsContent" class="complaint-content" style="display: none;">
+                    <div class="authority-info">
+                        <div class="authority-logo">
+                            <i class="fas fa-landmark"></i>
+                        </div>
+                        <div>
+                            <h4>CPGRAMS - Centralized Public Grievance Redress and Monitoring System</h4>
+                            <p>Government of India's official platform for public grievance redressal</p>
+                        </div>
+                    </div>
+                    
+                    <div class="info-box">
+                        <h5><i class="fas fa-info-circle"></i> How to File Complaint on CPGRAMS</h5>
+                        <ol>
+                            <li>Visit the official CPGRAMS portal</li>
+                            <li>Register/Login with your credentials</li>
+                            <li>Select "Lodge Public Grievance"</li>
+                            <li>Choose Ministry: "Ministry of Housing and Urban Affairs"</li>
+                            <li>Fill in the complaint details with building information</li>
+                            <li>Upload the building image and evidence</li>
+                            <li>Submit and note your grievance registration number</li>
+                        </ol>
+                    </div>
+
+                    <div class="contact-details">
+                        <h5><i class="fas fa-link"></i> Official Links & Contacts</h5>
+                        <div class="contact-grid">
+                            <div class="contact-item">
+                                <i class="fas fa-globe"></i>
+                                <div>
+                                    <span>Website</span>
+                                    <a href="https://pgportal.gov.in" target="_blank">pgportal.gov.in</a>
+                                </div>
+                            </div>
+                            <div class="contact-item">
+                                <i class="fas fa-envelope"></i>
+                                <div>
+                                    <span>Email</span>
+                                    <a href="mailto:cpgrams-darpg@gov.in">cpgrams-darpg@gov.in</a>
+                                </div>
+                            </div>
+                            <div class="contact-item">
+                                <i class="fas fa-phone"></i>
+                                <div>
+                                    <span>Helpline</span>
+                                    <a href="tel:1800-11-0031">1800-11-0031 (Toll Free)</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <a href="https://pgportal.gov.in" target="_blank" class="btn btn-primary btn-large">
+                            <i class="fas fa-external-link-alt"></i> Open CPGRAMS Portal
+                        </a>
+                        <button class="btn btn-secondary" onclick="copyComplaintText('cpgrams')">
+                            <i class="fas fa-copy"></i> Copy Complaint Text
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Municipal Content -->
+                <div id="municipalContent" class="complaint-content" style="display: none;">
+                    <div class="authority-info">
+                        <div class="authority-logo municipal-logo">
+                            <i class="fas fa-city"></i>
+                        </div>
+                        <div>
+                            <h4>Municipal Corporation / Local Authority</h4>
+                            <p>Town Planning & Building Permission Department</p>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h5><i class="fas fa-map-marker-alt"></i> Select Your City/Municipality</h5>
+                        <div class="form-group">
+                            <select id="municipalSelect" onchange="updateMunicipalInfo()">
+                                <option value="">Select Municipality</option>
+                                <option value="delhi">Delhi Municipal Corporation (MCD)</option>
+                                <option value="mumbai">Municipal Corporation of Greater Mumbai (MCGM)</option>
+                                <option value="bangalore">Bruhat Bengaluru Mahanagara Palike (BBMP)</option>
+                                <option value="chennai">Greater Chennai Corporation (GCC)</option>
+                                <option value="kolkata">Kolkata Municipal Corporation (KMC)</option>
+                                <option value="hyderabad">Greater Hyderabad Municipal Corporation (GHMC)</option>
+                                <option value="pune">Pune Municipal Corporation (PMC)</option>
+                                <option value="ahmedabad">Ahmedabad Municipal Corporation (AMC)</option>
+                                <option value="other">Other Municipality</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="contact-details" id="municipalContactDetails">
+                        <h5><i class="fas fa-address-book"></i> Contact Information</h5>
+                        <div class="contact-grid" id="municipalContactGrid">
+                            <p class="select-prompt">Please select a municipality to view contact details</p>
+                        </div>
+                    </div>
+
+                    <div class="info-box warning">
+                        <h5><i class="fas fa-exclamation-triangle"></i> Required Documents</h5>
+                        <ul>
+                            <li>Building photograph (attached automatically)</li>
+                            <li>Location details with address</li>
+                            <li>Your identity proof (Aadhar/Voter ID)</li>
+                            <li>Any evidence of unauthorized construction</li>
+                        </ul>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button class="btn btn-primary btn-large" id="openMunicipalPortal" disabled>
+                            <i class="fas fa-external-link-alt"></i> Open Municipal Portal
+                        </button>
+                        <button class="btn btn-secondary" onclick="copyComplaintText('municipal')">
+                            <i class="fas fa-copy"></i> Copy Complaint Text
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Email Content -->
+                <div id="emailContent" class="complaint-content" style="display: none;">
+                    <div class="authority-info">
+                        <div class="authority-logo email-logo">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <div>
+                            <h4>Direct Email Complaint</h4>
+                            <p>Send complaint directly to relevant authorities via email</p>
+                        </div>
+                    </div>
+
+                    <form id="emailComplaintForm">
+                        <div class="form-group">
+                            <label>Your Name *</label>
+                            <input type="text" id="emailName" required placeholder="Enter your full name">
+                        </div>
+                        <div class="form-group">
+                            <label>Your Email *</label>
+                            <input type="email" id="emailFrom" required placeholder="Enter your email address">
+                        </div>
+                        <div class="form-group">
+                            <label>Your Phone</label>
+                            <input type="tel" id="emailPhone" placeholder="Enter your phone number">
+                        </div>
+                        <div class="form-group">
+                            <label>Building Location/Address *</label>
+                            <input type="text" id="emailLocation" required placeholder="Enter complete address of the building">
+                        </div>
+                        <div class="form-group">
+                            <label>Select Authority to Email *</label>
+                            <select id="emailAuthority" required>
+                                <option value="">Select authority</option>
+                                <option value="cpgrams">CPGRAMS (cpgrams-darpg@gov.in)</option>
+                                <option value="mcd">Delhi MCD (commissioner@mcd.gov.in)</option>
+                                <option value="mcgm">Mumbai MCGM (commissioner@mcgm.gov.in)</option>
+                                <option value="bbmp">Bangalore BBMP (commissioner@bbmp.gov.in)</option>
+                                <option value="gcc">Chennai GCC (commissioner@chennaicorporation.gov.in)</option>
+                                <option value="custom">Enter Custom Email</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="customEmailGroup" style="display: none;">
+                            <label>Custom Email Address</label>
+                            <input type="email" id="customEmail" placeholder="Enter authority email address">
+                        </div>
+                        <div class="form-group">
+                            <label>Complaint Details *</label>
+                            <textarea id="emailDetails" required placeholder="Describe the unauthorized construction in detail...">I am writing to report an unauthorized construction detected at the following location.
+
+Building Status: {{ result }}
+Confidence Level: {{ confidence }}%
+
+The AI-based monitoring system has identified this building as potentially unauthorized. I request the concerned authorities to conduct a physical inspection and take necessary action as per the law.
+
+Please find the attached building image for reference.</textarea>
+                        </div>
+                    </form>
+
+                    <div class="email-recipients">
+                        <h5><i class="fas fa-users"></i> Common Authority Emails</h5>
+                        <div class="email-tags">
+                            <span class="email-tag" onclick="addEmail('cpgrams-darpg@gov.in')">cpgrams-darpg@gov.in</span>
+                            <span class="email-tag" onclick="addEmail('grievances@nic.in')">grievances@nic.in</span>
+                            <span class="email-tag" onclick="addEmail('mohua-grievance@gov.in')">mohua-grievance@gov.in</span>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button class="btn btn-primary btn-large" onclick="sendEmailComplaint()">
+                            <i class="fas fa-paper-plane"></i> Compose Email
+                        </button>
+                        <button class="btn btn-secondary" onclick="copyComplaintText('email')">
+                            <i class="fas fa-copy"></i> Copy Text
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-bottom">
+            <p>&copy; 2024 Building Monitor. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Municipal data
+        const municipalData = {
+            delhi: {
+                name: 'Delhi Municipal Corporation (MCD)',
+                website: 'https://mcdonline.nic.in',
+                email: 'commissioner@mcd.gov.in',
+                phone: '011-23227204',
+                address: 'MCD Headquarters, Town Hall, Chandni Chowk, Delhi'
+            },
+            mumbai: {
+                name: 'Municipal Corporation of Greater Mumbai (MCGM)',
+                website: 'https://portal.mcgm.gov.in',
+                email: 'commissioner@mcgm.gov.in',
+                phone: '022-22620251',
+                address: 'MCGM Headquarters, Mahapalika Marg, Mumbai'
+            },
+            bangalore: {
+                name: 'Bruhat Bengaluru Mahanagara Palike (BBMP)',
+                website: 'https://bbmp.gov.in',
+                email: 'commissioner@bbmp.gov.in',
+                phone: '080-22975803',
+                address: 'BBMP Head Office, N.R. Square, Bangalore'
+            },
+            chennai: {
+                name: 'Greater Chennai Corporation (GCC)',
+                website: 'https://chennaicorporation.gov.in',
+                email: 'commissioner@chennaicorporation.gov.in',
+                phone: '044-25619206',
+                address: 'Ripon Building, Chennai'
+            },
+            kolkata: {
+                name: 'Kolkata Municipal Corporation (KMC)',
+                website: 'https://kmcgov.in',
+                email: 'maborough@kmcgov.in',
+                phone: '033-22861000',
+                address: 'KMC Headquarters, S.N. Banerjee Road, Kolkata'
+            },
+            hyderabad: {
+                name: 'Greater Hyderabad Municipal Corporation (GHMC)',
+                website: 'https://ghmc.gov.in',
+                email: 'commissioner@ghmc.gov.in',
+                phone: '040-21111111',
+                address: 'GHMC Head Office, Tank Bund, Hyderabad'
+            },
+            pune: {
+                name: 'Pune Municipal Corporation (PMC)',
+                website: 'https://pmc.gov.in',
+                email: 'commissioner@punecorporation.org',
+                phone: '020-25501000',
+                address: 'PMC Building, Shivajinagar, Pune'
+            },
+            ahmedabad: {
+                name: 'Ahmedabad Municipal Corporation (AMC)',
+                website: 'https://ahmedabadcity.gov.in',
+                email: 'commissioner@amc.gov.in',
+                phone: '079-25391811',
+                address: 'AMC Head Office, Danapith, Ahmedabad'
+            }
+        };
+
+        // Report Modal Functions
+        function openReportModal() {
+            document.getElementById('reportModal').classList.add('active');
+        }
+
+        function closeReportModal() {
+            document.getElementById('reportModal').classList.remove('active');
+        }
+
+        // Toggle conditional fields based on checkbox selection
+        document.getElementById('sendToMunicipal').addEventListener('change', function() {
+            document.getElementById('municipalField').style.display = this.checked ? 'block' : 'none';
+        });
+
+        document.getElementById('sendToCustom').addEventListener('change', function() {
+            document.getElementById('customEmailField').style.display = this.checked ? 'block' : 'none';
+        });
+
+        // Submit report only (save to database)
+        function submitReportOnly() {
+            const form = document.getElementById('reportForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+
+            fetch('/api/report', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('Report saved successfully! Reference ID: ' + (result.report_id || 'N/A'));
+                    closeReportModal();
+                } else {
+                    alert('Error saving report: ' + (result.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                alert('Error saving report. Please try again.');
+                console.error('Error:', error);
+            });
+        }
+
+        // Submit report and send emails
+        function submitReportAndSendMail() {
+            const form = document.getElementById('reportForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            // Collect form data
+            const reporterName = document.getElementById('reporterName').value;
+            const reporterEmail = document.getElementById('reporterEmail').value;
+            const reporterPhone = document.getElementById('reporterPhone').value;
+            const buildingAddress = document.getElementById('buildingAddress').value;
+            const reportType = document.getElementById('reportType').value;
+            const description = document.getElementById('reportDescription').value;
+
+            // Collect selected email recipients
+            const emailRecipients = [];
+            
+            if (document.getElementById('sendToCpgrams').checked) {
+                emailRecipients.push('cpgrams-darpg@gov.in');
+            }
+            if (document.getElementById('sendToMohua').checked) {
+                emailRecipients.push('mohua-grievance@gov.in');
+            }
+            if (document.getElementById('sendToMunicipal').checked) {
+                const municipalEmail = document.getElementById('municipalEmailSelect').value;
+                if (municipalEmail) {
+                    emailRecipients.push(municipalEmail);
+                } else {
+                    alert('Please select a municipality');
+                    return;
+                }
+            }
+            if (document.getElementById('sendToCustom').checked) {
+                const customEmail = document.getElementById('customEmailInput').value;
+                if (customEmail) {
+                    emailRecipients.push(customEmail);
+                } else {
+                    alert('Please enter a custom email address');
+                    return;
+                }
+            }
+
+            if (emailRecipients.length === 0) {
+                alert('Please select at least one recipient to send the complaint email');
+                return;
+            }
+
+            // First save the report
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+
+            fetch('/api/report', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    // Now open email client with all recipients
+                    const subject = encodeURIComponent('Complaint: Unauthorized Construction Detected - Building Monitor System');
+                    const body = encodeURIComponent(`To,
+The Concerned Authority
+
+Subject: Complaint Regarding Unauthorized/Illegal Construction
+
+Respected Sir/Madam,
+
+I am writing to bring to your attention an unauthorized construction that has been detected through the Building Monitor AI-based surveillance system.
+
+COMPLAINT DETAILS:
+- Report Type: ${reportType.replace(/_/g, ' ').toUpperCase()}
+- Building Status: {{ result }}
+- Confidence Level: {{ confidence }}%
+- Detection Date: {{ timestamp }}
+
+BUILDING LOCATION:
+${buildingAddress}
+
+DESCRIPTION:
+${description}
+
+COMPLAINANT DETAILS:
+- Name: ${reporterName}
+- Email: ${reporterEmail}
+- Phone: ${reporterPhone || 'Not provided'}
+
+The AI-powered monitoring system has flagged this building as potentially unauthorized. This construction may be in violation of local building codes, zoning regulations, or may lack proper construction permits.
+
+I request the concerned authorities to:
+1. Conduct a physical inspection of the said building
+2. Verify the construction permits and approvals
+3. Take appropriate legal action if found unauthorized
+4. Provide a response regarding the action taken
+
+Report Reference ID: ${result.report_id || 'N/A'}
+
+Thank you for your attention to this matter.
+
+Regards,
+${reporterName}
+${reporterEmail}`);
+
+                    // Join all email recipients
+                    const toEmails = emailRecipients.join(',');
+                    
+                    // Open mail client
+                    window.location.href = `mailto:${toEmails}?subject=${subject}&body=${body}`;
+
+                    // Save complaint to database
+                    fetch('/api/complaint', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            complainant_name: reporterName,
+                            complainant_email: reporterEmail,
+                            complainant_phone: reporterPhone,
+                            building_location: buildingAddress,
+                            authority: emailRecipients.join(', '),
+                            authority_email: toEmails,
+                            details: description,
+                            image_path: '{{ image_path }}',
+                            prediction_result: '{{ result }}',
+                            confidence: '{{ confidence }}'
+                        })
+                    });
+
+                    alert('Report saved! Your email client will open to send the complaint.\n\nRecipients: ' + emailRecipients.join(', '));
+                    closeReportModal();
+                } else {
+                    alert('Error saving report: ' + (result.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                alert('Error saving report. Please try again.');
+                console.error('Error:', error);
+            });
+        }
+
+        // Legacy function for backward compatibility
+        function submitReport() {
+            submitReportOnly();
+        }
+
+        // Complaint Modal Functions
+        function openComplaintModal(type) {
+            document.getElementById('complaintModal').classList.add('active');
+            
+            // Hide all content sections
+            document.getElementById('cpgramsContent').style.display = 'none';
+            document.getElementById('municipalContent').style.display = 'none';
+            document.getElementById('emailContent').style.display = 'none';
+            
+            // Show selected content
+            if (type === 'cpgrams') {
+                document.getElementById('cpgramsContent').style.display = 'block';
+                document.getElementById('complaintModalTitle').innerHTML = '<i class="fas fa-landmark"></i> CPGRAMS Complaint';
+            } else if (type === 'municipal') {
+                document.getElementById('municipalContent').style.display = 'block';
+                document.getElementById('complaintModalTitle').innerHTML = '<i class="fas fa-city"></i> Municipal Complaint';
+            } else if (type === 'email') {
+                document.getElementById('emailContent').style.display = 'block';
+                document.getElementById('complaintModalTitle').innerHTML = '<i class="fas fa-envelope"></i> Email Complaint';
+            }
+        }
+
+        function closeComplaintModal() {
+            document.getElementById('complaintModal').classList.remove('active');
+        }
+
+        function updateMunicipalInfo() {
+            const select = document.getElementById('municipalSelect');
+            const city = select.value;
+            const contactGrid = document.getElementById('municipalContactGrid');
+            const portalBtn = document.getElementById('openMunicipalPortal');
+
+            if (city && city !== 'other' && municipalData[city]) {
+                const data = municipalData[city];
+                contactGrid.innerHTML = `
+                    <div class="contact-item">
+                        <i class="fas fa-globe"></i>
+                        <div>
+                            <span>Website</span>
+                            <a href="${data.website}" target="_blank">${data.website.replace('https://', '')}</a>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-envelope"></i>
+                        <div>
+                            <span>Email</span>
+                            <a href="mailto:${data.email}">${data.email}</a>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-phone"></i>
+                        <div>
+                            <span>Phone</span>
+                            <a href="tel:${data.phone}">${data.phone}</a>
+                        </div>
+                    </div>
+                    <div class="contact-item full-width">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <div>
+                            <span>Address</span>
+                            <p>${data.address}</p>
+                        </div>
+                    </div>
+                `;
+                portalBtn.disabled = false;
+                portalBtn.onclick = () => window.open(data.website, '_blank');
+            } else if (city === 'other') {
+                contactGrid.innerHTML = `
+                    <p>Please contact your local municipal corporation or town planning office for complaint submission.</p>
+                `;
+                portalBtn.disabled = true;
+            } else {
+                contactGrid.innerHTML = `<p class="select-prompt">Please select a municipality to view contact details</p>`;
+                portalBtn.disabled = true;
+            }
+        }
+
+        function copyComplaintText(type) {
+            const complaintText = `
+COMPLAINT REGARDING UNAUTHORIZED CONSTRUCTION
+
+To,
+The Concerned Authority
+
+Subject: Complaint against Unauthorized/Illegal Construction
+
+Respected Sir/Madam,
+
+I am writing to bring to your attention an unauthorized construction that has been detected through the Building Monitor AI-based surveillance system.
+
+BUILDING DETAILS:
+- Analysis Result: {{ result }}
+- Confidence Level: {{ confidence }}%
+- Detection Date: {{ timestamp }}
+
+The AI-powered monitoring system has flagged this building as potentially unauthorized. This construction may be in violation of local building codes, zoning regulations, or may lack proper construction permits.
+
+I request the concerned authorities to:
+1. Conduct a physical inspection of the said building
+2. Verify the construction permits and approvals
+3. Take appropriate legal action if found unauthorized
+4. Provide a response regarding the action taken
+
+I am attaching the building image captured by the monitoring system for your reference.
+
+Thank you for your attention to this matter.
+
+Regards,
+Concerned Citizen
+            `;
+
+            navigator.clipboard.writeText(complaintText.trim()).then(() => {
+                alert('Complaint text copied to clipboard!');
+            }).catch(() => {
+                // Fallback for older browsers
+                const textarea = document.createElement('textarea');
+                textarea.value = complaintText.trim();
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                alert('Complaint text copied to clipboard!');
+            });
+        }
+
+        function addEmail(email) {
+            document.getElementById('emailAuthority').value = 'custom';
+            document.getElementById('customEmailGroup').style.display = 'block';
+            document.getElementById('customEmail').value = email;
+        }
+
+        document.getElementById('emailAuthority').addEventListener('change', function() {
+            const customGroup = document.getElementById('customEmailGroup');
+            if (this.value === 'custom') {
+                customGroup.style.display = 'block';
+            } else {
+                customGroup.style.display = 'none';
+            }
+        });
+
+        function sendEmailComplaint() {
+            const name = document.getElementById('emailName').value;
+            const email = document.getElementById('emailFrom').value;
+            const phone = document.getElementById('emailPhone').value;
+            const location = document.getElementById('emailLocation').value;
+            const authority = document.getElementById('emailAuthority').value;
+            const details = document.getElementById('emailDetails').value;
+
+            if (!name || !email || !location || !authority || !details) {
+                alert('Please fill in all required fields.');
+                return;
+            }
+
+            let toEmail = '';
+            const emailMap = {
+                'cpgrams': 'cpgrams-darpg@gov.in',
+                'mcd': 'commissioner@mcd.gov.in',
+                'mcgm': 'commissioner@mcgm.gov.in',
+                'bbmp': 'commissioner@bbmp.gov.in',
+                'gcc': 'commissioner@chennaicorporation.gov.in'
+            };
+
+            if (authority === 'custom') {
+                toEmail = document.getElementById('customEmail').value;
+            } else {
+                toEmail = emailMap[authority];
+            }
+
+            const subject = encodeURIComponent('Complaint: Unauthorized Construction Detected - Building Monitor');
+            const body = encodeURIComponent(`Dear Sir/Madam,
+
+${details}
+
+COMPLAINANT DETAILS:
+Name: ${name}
+Email: ${email}
+Phone: ${phone || 'Not provided'}
+
+BUILDING LOCATION:
+${location}
+
+This complaint is generated through the Building Monitor AI-based surveillance system.
+
+Thank you,
+${name}`);
+
+            // Open mail client
+            window.location.href = `mailto:${toEmail}?subject=${subject}&body=${body}`;
+
+            // Also save to our system
+            fetch('/api/complaint', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    complainant_name: name,
+                    complainant_email: email,
+                    complainant_phone: phone,
+                    building_location: location,
+                    authority: authority,
+                    authority_email: toEmail,
+                    details: details,
+                    image_path: '{{ image_path }}',
+                    prediction_result: '{{ result }}',
+                    confidence: '{{ confidence }}'
+                })
+            }).catch(err => console.log('Complaint logged'));
+        }
+
+        // Close modal when clicking outside
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Building Monitor - Online Monitoring System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-building"></i>
+            <span>Building Monitor</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="/" class="active"><i class="fas fa-home"></i> Home</a></li>
+            <li><a href="/map"><i class="fas fa-map-marked-alt"></i> Map View</a></li>
+            <li><a href="/upload"><i class="fas fa-upload"></i> Upload</a></li>
+            <li><a href="/dashboard"><i class="fas fa-chart-bar"></i> Dashboard</a></li>
+            <li><a href="/reports"><i class="fas fa-flag"></i> Reports</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        <section class="hero">
+            <div class="hero-content">
+                <h1>Online Building Monitoring System</h1>
+                <p>AI-powered detection of authorized and unauthorized constructions using satellite imagery and image analysis</p>
+                <div class="hero-buttons">
+                    <a href="/map" class="btn btn-primary">
+                        <i class="fas fa-map-marked-alt"></i> Open Map View
+                    </a>
+                    <a href="/upload" class="btn btn-secondary">
+                        <i class="fas fa-cloud-upload-alt"></i> Analyze Image
+                    </a>
+                </div>
+            </div>
+            <div class="hero-image">
+                <div class="map-preview">
+                    <i class="fas fa-globe-asia"></i>
+                </div>
+            </div>
+        </section>
+
+        <section class="features">
+            <h2>Key Features</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-satellite"></i>
+                    </div>
+                    <h3>Satellite Analysis</h3>
+                    <p>Analyze satellite and aerial imagery to detect building constructions and modifications</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h3>AI Detection</h3>
+                    <p>Deep learning CNN models classify buildings as authorized or unauthorized with high accuracy</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <h3>Interactive Maps</h3>
+                    <p>View and search buildings on interactive maps with real-time status indicators</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                    <h3>Report System</h3>
+                    <p>Citizens can report suspicious constructions for review by authorities</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="stats-section">
+            <h2>System Statistics</h2>
+            <div class="stats-grid" id="stats-container">
+                <div class="stat-card">
+                    <div class="stat-icon authorized">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="authorized-count">-</span>
+                        <span class="stat-label">Authorized Buildings</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon unauthorized">
+                        <i class="fas fa-times-circle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="unauthorized-count">-</span>
+                        <span class="stat-label">Unauthorized Buildings</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon total">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="total-count">-</span>
+                        <span class="stat-label">Total Monitored</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon pending">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="pending-count">-</span>
+                        <span class="stat-label">Pending Reports</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="how-it-works">
+            <h2>How It Works</h2>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <h3>Search Location</h3>
+                    <p>Enter any address or coordinates to view buildings in that area</p>
+                </div>
+                <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <h3>View Status</h3>
+                    <p>See authorized (green) and unauthorized (red) buildings on the map</p>
+                </div>
+                <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <h3>Report Issues</h3>
+                    <p>Submit reports for suspicious constructions directly from the map</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="cta-section">
+            <h2>Start Monitoring Now</h2>
+            <p>Use our interactive map to explore building statuses in your area</p>
+            <a href="/map" class="btn btn-large">
+                <i class="fas fa-map"></i> Launch Map View
+            </a>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>Building Monitor</h4>
+                <p>AI-powered solution for monitoring authorized and unauthorized building constructions</p>
+            </div>
+            <div class="footer-section">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="/map">Map View</a></li>
+                    <li><a href="/upload">Upload Image</a></li>
+                    <li><a href="/dashboard">Dashboard</a></li>
+                    <li><a href="/reports">Reports</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Contact</h4>
+                <p><i class="fas fa-envelope"></i> support@buildingmonitor.com</p>
+                <p><i class="fas fa-phone"></i> +91 1234567890</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 Building Monitor. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Load statistics
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/statistics');
+                const data = await response.json();
+                
+                document.getElementById('authorized-count').textContent = data.authorized;
+                document.getElementById('unauthorized-count').textContent = data.unauthorized;
+                document.getElementById('total-count').textContent = data.total_buildings;
+                document.getElementById('pending-count').textContent = data.pending_reports;
+            } catch (error) {
+                console.error('Error loading statistics:', error);
+            }
+        }
+        
+        loadStats();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Map View - Building Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        .map-container {
+            display: flex;
+            height: calc(100vh - 70px);
+        }
+        
+        .sidebar {
+            width: 380px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .search-box input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+        
+        .search-box button {
+            padding: 12px 20px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .search-box button:hover {
+            background: var(--primary-dark);
+        }
+        
+        .filter-section {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-primary);
+        }
+        
+        .filter-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .filter-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        
+        .filter-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        .filter-btn.authorized.active {
+            background: var(--success-color);
+            border-color: var(--success-color);
+        }
+        
+        .filter-btn.unauthorized.active {
+            background: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+        
+        .buildings-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+        
+        .building-item {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .building-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .building-item.authorized {
+            border-left: 4px solid var(--success-color);
+        }
+        
+        .building-item.unauthorized {
+            border-left: 4px solid var(--danger-color);
+        }
+        
+        .building-item.under_review {
+            border-left: 4px solid var(--warning-color);
+        }
+        
+        .building-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .building-address {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        
+        .building-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .building-status.authorized {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success-color);
+        }
+        
+        .building-status.unauthorized {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+        }
+        
+        .building-status.under_review {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning-color);
+        }
+        
+        .confidence-bar {
+            margin-top: 10px;
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            height: 6px;
+            overflow: hidden;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+        
+        .confidence-fill.high {
+            background: var(--success-color);
+        }
+        
+        .confidence-fill.medium {
+            background: var(--warning-color);
+        }
+        
+        .confidence-fill.low {
+            background: var(--danger-color);
+        }
+        
+        #map {
+            flex: 1;
+            z-index: 1;
+        }
+        
+        .map-controls {
+            position: absolute;
+            top: 90px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .map-control-btn {
+            width: 45px;
+            height: 45px;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--text-primary);
+            transition: all 0.3s;
+        }
+        
+        .map-control-btn:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .legend {
+            position: absolute;
+            bottom: 30px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        }
+        
+        .legend-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        
+        .legend-marker {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+        
+        .legend-marker.authorized {
+            background: var(--success-color);
+        }
+        
+        .legend-marker.unauthorized {
+            background: var(--danger-color);
+        }
+        
+        .legend-marker.under_review {
+            background: var(--warning-color);
+        }
+        
+        /* Building popup */
+        .building-popup {
+            min-width: 280px;
+        }
+        
+        .popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+        
+        .popup-title {
+            font-weight: 600;
+            font-size: 16px;
+            color: #1a1a2e;
+        }
+        
+        .popup-status {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .popup-status.authorized {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .popup-status.unauthorized {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .popup-address {
+            color: #6b7280;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+        
+        .popup-confidence {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 10px;
+        }
+        
+        .popup-description {
+            font-size: 13px;
+            color: #4b5563;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        
+        .popup-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .popup-btn {
+            flex: 1;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.3s;
+        }
+        
+        .popup-btn.primary {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .popup-btn.danger {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .popup-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        
+        /* Add Building Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+        
+        .modal-body {
+            padding: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .modal-footer {
+            padding: 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .btn-cancel {
+            padding: 10px 20px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        .btn-submit {
+            padding: 10px 20px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        .loading-overlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255,255,255,0.8);
+            z-index: 1500;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .loading-overlay.active {
+            display: flex;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border-color);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .no-results i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+        
+        @media (max-width: 768px) {
+            .map-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: 50vh;
+            }
+            
+            #map {
+                height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-building"></i>
+            <span>Building Monitor</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="/"><i class="fas fa-home"></i> Home</a></li>
+            <li><a href="/map" class="active"><i class="fas fa-map-marked-alt"></i> Map View</a></li>
+            <li><a href="/upload"><i class="fas fa-upload"></i> Upload</a></li>
+            <li><a href="/dashboard"><i class="fas fa-chart-bar"></i> Dashboard</a></li>
+            <li><a href="/reports"><i class="fas fa-flag"></i> Reports</a></li>
+        </ul>
+    </nav>
+
+    <div class="map-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h3 style="margin: 0 0 15px 0;">Search Location</h3>
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="Enter address or city...">
+                    <button onclick="searchLocation()"><i class="fas fa-search"></i></button>
+                </div>
+            </div>
+            
+            <div class="filter-section">
+                <div class="filter-title">Filter by Status</div>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all" onclick="filterBuildings('all')">All</button>
+                    <button class="filter-btn authorized" data-filter="authorized" onclick="filterBuildings('authorized')">Authorized</button>
+                    <button class="filter-btn unauthorized" data-filter="unauthorized" onclick="filterBuildings('unauthorized')">Unauthorized</button>
+                </div>
+            </div>
+            
+            <div class="buildings-list" id="buildings-list">
+                <!-- Buildings will be loaded here -->
+            </div>
+            
+            <div class="loading-overlay" id="sidebar-loading">
+                <div class="spinner"></div>
+            </div>
+        </aside>
+        
+        <div id="map"></div>
+        
+        <div class="map-controls">
+            <button class="map-control-btn" onclick="getCurrentLocation()" title="My Location">
+                <i class="fas fa-crosshairs"></i>
+            </button>
+            <button class="map-control-btn" onclick="openAddBuildingModal()" title="Add Building">
+                <i class="fas fa-plus"></i>
+            </button>
+            <button class="map-control-btn" onclick="refreshBuildings()" title="Refresh">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-title">Legend</div>
+            <div class="legend-item">
+                <div class="legend-marker authorized"></div>
+                <span>Authorized Building</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker unauthorized"></div>
+                <span>Unauthorized Building</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker under_review"></div>
+                <span>Under Review</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Building Modal -->
+    <div class="modal" id="add-building-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-building"></i> Add New Building</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="add-building-form" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Building Name *</label>
+                        <input type="text" name="name" required placeholder="Enter building name">
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <input type="text" name="address" placeholder="Enter full address">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Latitude *</label>
+                            <input type="number" step="any" name="latitude" id="modal-lat" required placeholder="28.6139">
+                        </div>
+                        <div class="form-group">
+                            <label>Longitude *</label>
+                            <input type="number" step="any" name="longitude" id="modal-lng" required placeholder="77.2090">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Building Image (for AI Analysis)</label>
+                        <input type="file" name="image" accept="image/*">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea name="description" placeholder="Additional details about the building..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-plus"></i> Add Building
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Report Modal -->
+    <div class="modal" id="report-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-flag"></i> Report Building</h3>
+                <button class="modal-close" onclick="closeReportModal()">&times;</button>
+            </div>
+            <form id="report-form">
+                <div class="modal-body">
+                    <input type="hidden" name="building_id" id="report-building-id">
+                    <div class="form-group">
+                        <label>Your Name *</label>
+                        <input type="text" name="reporter_name" required placeholder="Enter your name">
+                    </div>
+                    <div class="form-group">
+                        <label>Email *</label>
+                        <input type="email" name="reporter_email" required placeholder="Enter your email">
+                    </div>
+                    <div class="form-group">
+                        <label>Report Type *</label>
+                        <select name="report_type" required>
+                            <option value="">Select type...</option>
+                            <option value="illegal_construction">Illegal Construction</option>
+                            <option value="permit_violation">Permit Violation</option>
+                            <option value="safety_concern">Safety Concern</option>
+                            <option value="environmental">Environmental Issue</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Description *</label>
+                        <textarea name="description" required placeholder="Describe the issue in detail..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" onclick="closeReportModal()">Cancel</button>
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-paper-plane"></i> Submit Report
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Initialize map centered on India
+        const map = L.map('map').setView([20.5937, 78.9629], 5);
+        
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        // Store markers and buildings data
+        let markers = [];
+        let buildingsData = [];
+        let currentFilter = 'all';
+        
+        // Custom marker icons
+        const icons = {
+            authorized: L.divIcon({
+                className: 'custom-marker',
+                html: '<div style="background: #10b981; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;"><i class="fas fa-check" style="color: white; font-size: 12px;"></i></div>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            }),
+            unauthorized: L.divIcon({
+                className: 'custom-marker',
+                html: '<div style="background: #ef4444; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;"><i class="fas fa-times" style="color: white; font-size: 12px;"></i></div>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            }),
+            under_review: L.divIcon({
+                className: 'custom-marker',
+                html: '<div style="background: #f59e0b; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;"><i class="fas fa-clock" style="color: white; font-size: 12px;"></i></div>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            }),
+            pending: L.divIcon({
+                className: 'custom-marker',
+                html: '<div style="background: #6b7280; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;"><i class="fas fa-question" style="color: white; font-size: 12px;"></i></div>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            })
+        };
+        
+        // Load buildings
+        async function loadBuildings() {
+            showLoading();
+            try {
+                const response = await fetch('/api/buildings');
+                buildingsData = await response.json();
+                displayBuildings(buildingsData);
+            } catch (error) {
+                console.error('Error loading buildings:', error);
+            }
+            hideLoading();
+        }
+        
+        // Display buildings on map and sidebar
+        function displayBuildings(buildings) {
+            // Clear existing markers
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+            
+            // Filter buildings
+            const filtered = currentFilter === 'all' 
+                ? buildings 
+                : buildings.filter(b => b.status === currentFilter);
+            
+            // Update sidebar list
+            const listContainer = document.getElementById('buildings-list');
+            
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="no-results">
+                        <i class="fas fa-building"></i>
+                        <p>No buildings found</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            listContainer.innerHTML = filtered.map(building => `
+                <div class="building-item ${building.status}" onclick="focusBuilding(${building.latitude}, ${building.longitude}, ${building.id})">
+                    <div class="building-name">
+                        <i class="fas fa-building"></i>
+                        ${building.name}
+                    </div>
+                    <div class="building-address">
+                        <i class="fas fa-map-marker-alt"></i> ${building.address || 'No address'}
+                    </div>
+                    <span class="building-status ${building.status}">
+                        <i class="fas fa-${building.status === 'authorized' ? 'check-circle' : building.status === 'unauthorized' ? 'times-circle' : 'clock'}"></i>
+                        ${building.status.charAt(0).toUpperCase() + building.status.slice(1).replace('_', ' ')}
+                    </span>
+                    ${building.confidence ? `
+                        <div class="confidence-bar">
+                            <div class="confidence-fill ${building.confidence > 0.8 ? 'high' : building.confidence > 0.6 ? 'medium' : 'low'}" 
+                                 style="width: ${building.confidence * 100}%"></div>
+                        </div>
+                        <small style="color: var(--text-secondary); font-size: 11px;">Confidence: ${(building.confidence * 100).toFixed(1)}%</small>
+                    ` : ''}
+                </div>
+            `).join('');
+            
+            // Add markers to map
+            filtered.forEach(building => {
+                const icon = icons[building.status] || icons.pending;
+                const marker = L.marker([building.latitude, building.longitude], { icon })
+                    .addTo(map)
+                    .bindPopup(createPopupContent(building));
+                
+                markers.push(marker);
+            });
+        }
+        
+        // Create popup content
+        function createPopupContent(building) {
+            return `
+                <div class="building-popup">
+                    <div class="popup-header">
+                        <div class="popup-title">${building.name}</div>
+                        <span class="popup-status ${building.status}">
+                            ${building.status.charAt(0).toUpperCase() + building.status.slice(1).replace('_', ' ')}
+                        </span>
+                    </div>
+                    <div class="popup-address">
+                        <i class="fas fa-map-marker-alt"></i> ${building.address || 'No address provided'}
+                    </div>
+                    ${building.confidence ? `
+                        <div class="popup-confidence">
+                            <i class="fas fa-chart-line"></i> Confidence: ${(building.confidence * 100).toFixed(1)}%
+                        </div>
+                    ` : ''}
+                    ${building.description ? `
+                        <div class="popup-description">${building.description}</div>
+                    ` : ''}
+                    <div class="popup-actions">
+                        <button class="popup-btn primary" onclick="viewDetails(${building.id})">
+                            <i class="fas fa-info-circle"></i> Details
+                        </button>
+                        <button class="popup-btn danger" onclick="openReportModal(${building.id})">
+                            <i class="fas fa-flag"></i> Report
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Search location using Nominatim
+        async function searchLocation() {
+            const query = document.getElementById('search-input').value;
+            if (!query) return;
+            
+            showLoading();
+            try {
+                // Search using Nominatim
+                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`);
+                const results = await response.json();
+                
+                if (results.length > 0) {
+                    const { lat, lon, display_name } = results[0];
+                    map.setView([parseFloat(lat), parseFloat(lon)], 14);
+                    
+                    // Search for buildings in this area
+                    const buildingResponse = await fetch(`/api/buildings/search?lat=${lat}&lng=${lon}&radius=0.05`);
+                    const nearbyBuildings = await buildingResponse.json();
+                    
+                    if (nearbyBuildings.length > 0) {
+                        displayBuildings(nearbyBuildings);
+                    } else {
+                        // Show all buildings but focus on searched location
+                        displayBuildings(buildingsData);
+                        L.popup()
+                            .setLatLng([lat, lon])
+                            .setContent(`<b>Location:</b> ${display_name}<br><small>No monitored buildings in immediate area</small>`)
+                            .openOn(map);
+                    }
+                } else {
+                    alert('Location not found. Please try a different search.');
+                }
+            } catch (error) {
+                console.error('Search error:', error);
+                alert('Error searching location. Please try again.');
+            }
+            hideLoading();
+        }
+        
+        // Filter buildings
+        function filterBuildings(filter) {
+            currentFilter = filter;
+            
+            // Update filter buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.filter === filter) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            displayBuildings(buildingsData);
+        }
+        
+        // Focus on building
+        function focusBuilding(lat, lng, id) {
+            map.setView([lat, lng], 16);
+            
+            // Find and open the marker popup
+            markers.forEach(marker => {
+                const markerLatLng = marker.getLatLng();
+                if (markerLatLng.lat === lat && markerLatLng.lng === lng) {
+                    marker.openPopup();
+                }
+            });
+        }
+        
+        // Get current location
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    position => {
+                        const { latitude, longitude } = position.coords;
+                        map.setView([latitude, longitude], 14);
+                        
+                        L.marker([latitude, longitude])
+                            .addTo(map)
+                            .bindPopup('<b>Your Location</b>')
+                            .openPopup();
+                    },
+                    error => {
+                        alert('Unable to get your location. Please enable location services.');
+                    }
+                );
+            } else {
+                alert('Geolocation is not supported by your browser.');
+            }
+        }
+        
+        // Modal functions
+        function openAddBuildingModal() {
+            document.getElementById('add-building-modal').classList.add('active');
+            
+            // If map has a center, use it as default coordinates
+            const center = map.getCenter();
+            document.getElementById('modal-lat').value = center.lat.toFixed(6);
+            document.getElementById('modal-lng').value = center.lng.toFixed(6);
+        }
+        
+        function closeModal() {
+            document.getElementById('add-building-modal').classList.remove('active');
+            document.getElementById('add-building-form').reset();
+        }
+        
+        function openReportModal(buildingId) {
+            document.getElementById('report-building-id').value = buildingId;
+            document.getElementById('report-modal').classList.add('active');
+        }
+        
+        function closeReportModal() {
+            document.getElementById('report-modal').classList.remove('active');
+            document.getElementById('report-form').reset();
+        }
+        
+        // Form submissions
+        document.getElementById('add-building-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            
+            try {
+                const response = await fetch('/api/buildings/add', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`Building added successfully!\nStatus: ${result.status}\nConfidence: ${(result.confidence * 100).toFixed(1)}%`);
+                    closeModal();
+                    refreshBuildings();
+                } else {
+                    alert('Error adding building. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error adding building. Please try again.');
+            }
+        });
+        
+        document.getElementById('report-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData.entries());
+            
+            try {
+                const response = await fetch('/api/report', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('Report submitted successfully! Our team will review it shortly.');
+                    closeReportModal();
+                } else {
+                    alert('Error submitting report. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error submitting report. Please try again.');
+            }
+        });
+        
+        // View building details
+        function viewDetails(buildingId) {
+            window.location.href = `/api/buildings/${buildingId}`;
+        }
+        
+        // Refresh buildings
+        function refreshBuildings() {
+            loadBuildings();
+        }
+        
+        // Loading functions
+        function showLoading() {
+            document.getElementById('sidebar-loading').classList.add('active');
+        }
+        
+        function hideLoading() {
+            document.getElementById('sidebar-loading').classList.remove('active');
+        }
+        
+        // Search on enter key
+        document.getElementById('search-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchLocation();
+            }
+        });
+        
+        // Map click to add building
+        map.on('click', function(e) {
+            document.getElementById('modal-lat').value = e.latlng.lat.toFixed(6);
+            document.getElementById('modal-lng').value = e.latlng.lng.toFixed(6);
+        });
+        
+        // Initial load
+        loadBuildings();
+    </script>
+</body>
+</html>

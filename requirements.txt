@@ -1,0 +1,25 @@
+# requirements.txt - Python Dependencies for Building Monitor
+
+# Flask Web Framework
+Flask==3.0.0
+Werkzeug==3.0.1
+
+# Database
+# SQLite is built into Python, no additional package needed
+
+# Image Processing
+Pillow==10.1.0
+
+# Machine Learning (Optional - for CNN model)
+# Uncomment these if you want to use TensorFlow for real predictions
+# tensorflow==2.15.0
+# keras==2.15.0
+
+# NumPy for numerical operations
+numpy==1.26.2
+
+# Additional utilities
+python-dotenv==1.0.0
+
+# For production deployment
+gunicorn==21.2.0
